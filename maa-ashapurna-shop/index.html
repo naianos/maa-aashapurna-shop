@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>माँ आशापूर्णा खली एवं पशुआहार</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- PDF लाइब्रेरी -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <!-- Firebase Realtime Database लाइब्रेरी -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+</head>
+<body>
+
+    <!-- LOGIN SCREEN -->
+    <div id="loginView" class="login-container">
+        <div class="card login-card">
+            <h2 style="color: #218c53; text-align: center; margin-bottom: 5px;">माँ आशापूर्णा</h2>
+            <p style="text-align: center; margin-bottom: 25px; color: #555;">Digital Shop Management</p>
+            
+            <input type="text" id="loginId" placeholder="User ID" style="margin-bottom: 15px;">
+            <input type="password" id="loginPass" placeholder="Password" style="margin-bottom: 20px;">
+            <button onclick="performLogin()" class="btn-success">लॉगिन करें</button>
+            
+            <div id="loginError" style="color: red; text-align: center; margin-top: 15px; display: none;">
+                ❌ गलत ID या Password!
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="appContainer" class="dashboard-container hidden">
+        
+        <header class="main-header">
+            <h1>🏪 माँ आशापूर्णा खली एवं पशुआहार</h1>
+            <p>Digital Shop Management System <br><small style="color: #a8e6cf;">🟢 Online Realtime Sync</small></p>
+        </header>
+
+        <!-- 1. DASHBOARD VIEW -->
+        <div id="dashboardView">
+            <div class="action-grid">
+                <div class="action-card" onclick="openCustomerSearch()">
+                    <div class="icon">👤</div>
+                    <h3>ग्राहक का खाता</h3>
+                </div>
+                <div class="action-card" onclick="openSellItems()">
+                    <div class="icon">🛒</div>
+                    <h3>सामान बेचें</h3>
+                </div>
+                <div class="action-card" onclick="openBhugtanView()">
+                    <div class="icon">💰</div>
+                    <h3>भुगतान व उधारी</h3>
+                </div>
+                <div class="action-card" onclick="openStockView()">
+                    <div class="icon">📦</div>
+                    <h3>गोदाम का स्टॉक</h3>
+                </div>
+                <div class="action-card" onclick="openRateSettings()">
+                    <div class="icon">⚙️</div>
+                    <h3>सेटिंग (रेट सेट करें)</h3>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card"><h2 class="stat-value" id="todaySale">₹0</h2><p>आज की बिक्री</p></div>
+                <div class="stat-card"><h2 class="stat-value" id="monthSale">₹0</h2><p>इस महीने की बिक्री</p></div>
+                <div class="stat-card"><h2 class="stat-value" id="totalUdhaar">₹0</h2><p>कुल उधार</p></div>
+                <div class="stat-card"><h2 class="stat-value text-dark" id="totalCustomers">0</h2><p>कुल ग्राहक</p></div>
+            </div>
+        </div>
+
+        <!-- 2. CUSTOMER SEARCH VIEW -->
+        <div id="customerSearchView" class="hidden">
+            <button onclick="goBackToDashboard()" class="btn-warning" style="margin-bottom: 20px;">⬅ वापस डैशबोर्ड पर जाएं</button>
+            <div class="card">
+                <h2>🔍 ग्राहक का खाता खोजें</h2>
+                <div class="search-box">
+                    <input type="number" id="searchCustomerCode" placeholder="3-अंकों का कोड (जैसे: 101)">
+                    <button onclick="searchAndShowAccount()" class="btn-primary">खाता खोलें</button>
+                </div>
+                <div id="searchError" style="color: red; margin-top: 10px; display: none;">❌ गलत कोड! कोई ग्राहक नहीं मिला।</div>
+            </div>
+            <div id="billingArea" class="card hidden" style="margin-top: 20px;"></div>
+        </div>
+
+        <!-- 3. SELL ITEMS VIEW -->
+        <div id="sellItemsView" class="hidden">
+            <button onclick="goBackToDashboard()" class="btn-warning" style="margin-bottom: 20px;">⬅ वापस डैशबोर्ड पर जाएं</button>
+            <div class="card">
+                <h2 style="color: #218c53; margin-bottom: 15px;">🛒 सामान बेचें (बिल बनाएं)</h2>
+                <p style="margin-bottom: 15px; color: #555;">पहले बोरियों की संख्या भरें, फिर नीचे ग्राहक का कोड डालें।</p>
+                <div id="sellItemsTableArea"></div>
+                <div class="grand-total-box" style="margin-top: 15px;">
+                    कुल बिल: ₹<span id="sellGrandTotal">0</span>
+                </div>
+                <div style="margin-top: 25px; padding: 15px; background: #eef5f1; border-radius: 8px;">
+                    <h3 style="margin-bottom: 10px;">ग्राहक की जानकारी दें:</h3>
+                    <div class="search-box">
+                        <input type="number" id="sellCustomerCode" placeholder="ग्राहक का 3-अंकों का कोड (जैसे: 101)" required>
+                        <button onclick="processSellBill()" class="btn-success">बिल सेव करें व शेयर करें</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. BHUGTAN VIEW -->
+        <div id="bhugtanView" class="hidden">
+            <button onclick="goBackToDashboard()" class="btn-warning" style="margin-bottom: 20px;">⬅ वापस डैशबोर्ड पर जाएं</button>
+            <div class="card">
+                <h2 style="color: #218c53; margin-bottom: 15px;">💰 ग्राहकों की लिस्ट व बकाया उधार</h2>
+                <div id="bhugtanTableArea" style="overflow-x:auto;"></div>
+            </div>
+        </div>
+
+        <!-- 5. STOCK VIEW -->
+        <div id="stockView" class="hidden">
+            <button onclick="goBackToDashboard()" class="btn-warning" style="margin-bottom: 20px;">⬅ वापस डैशबोर्ड पर जाएं</button>
+            <div class="card">
+                <h2 style="color: #218c53; margin-bottom: 15px;">📦 गोदाम का स्टॉक</h2>
+                <p style="margin-bottom: 15px; color: #555;">सामान बिकने पर स्टॉक अपने आप कम हो जाएगा। नया माल आने पर यहाँ से मात्रा अपडेट करें।</p>
+                <div id="stockTableArea" style="overflow-x:auto;"></div>
+                <button onclick="saveStock()" class="btn-success" style="margin-top: 20px; font-size: 18px;">💾 स्टॉक सेव करें</button>
+            </div>
+        </div>
+
+        <!-- Floating + Button -->
+        <button class="floating-add-btn" onclick="openCustomerModal()" title="नया ग्राहक जोड़ें">+</button>
+
+        <!-- Naya Grahak Popup -->
+        <div id="customerModal" class="modal">
+            <div class="modal-content">
+                <span class="close-btn" onclick="closeCustomerModal()">&times;</span>
+                <h2 style="text-align: center; color: #218c53;">➕ नया ग्राहक जोड़ें</h2>
+                <input type="number" id="newCode" placeholder="3-अंकों का कोड (जैसे: 101)">
+                <input type="text" id="newName" placeholder="ग्राहक का नाम">
+                <input type="tel" id="newMobile" placeholder="WhatsApp नंबर (10 अंकों का)">
+                <button onclick="saveNewCustomer()" class="btn-success">सेव करें</button>
+            </div>
+        </div>
+
+        <!-- Rate Settings Popup -->
+        <div id="rateModal" class="modal">
+            <div class="modal-content">
+                <span class="close-btn" onclick="closeRateSettings()">&times;</span>
+                <h2 style="color: #218c53;">⚙️ रेट सेट करें</h2>
+                <div id="rateInputsArea" style="margin-top: 15px;"></div>
+                <button onclick="saveRates()" class="btn-success" style="margin-top: 15px;">रेट सेव करें</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
